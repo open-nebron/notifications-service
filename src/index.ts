@@ -1,8 +1,12 @@
 import { env } from './config/env.js';
-import { connectMongo, closeMongo } from './plugins/mongo.js';
+import { connectMongo, closeMongo, getDb } from './plugins/mongo.js';
 import { getRedisClient, closeRedis } from './plugins/redis.js';
 import { jwksService } from './plugins/jwt.js';
 import { notificationsEventConsumer } from './modules/consumer/event-consumer.js';
+import { defaultNotificationsService } from './modules/notifications/service.js';
+import { CompositePushDispatcher } from './modules/push/dispatcher.js';
+import { defaultVapidKeyManager } from './modules/push/vapid.js';
+import { defaultWebPushService } from './modules/push/web-push.js';
 import { buildApp } from './app.js';
 
 async function bootstrap() {
@@ -15,6 +19,18 @@ async function bootstrap() {
   } catch (err: any) {
     console.error('[NotificationsService] Failed to connect to MongoDB:', err?.message);
     process.exit(1);
+  }
+
+  try {
+    const keys = await defaultVapidKeyManager.init(getDb());
+    defaultNotificationsService.setPushDispatcher(
+      new CompositePushDispatcher([defaultWebPushService])
+    );
+    console.log(
+      `[NotificationsService] VAPID keys ready (publicKey=${keys.publicKey.slice(0, 12)}...)`
+    );
+  } catch (err: any) {
+    console.warn('[NotificationsService] VAPID key init warning:', err?.message);
   }
 
   try {

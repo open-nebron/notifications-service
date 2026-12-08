@@ -8,13 +8,16 @@ import { fastifyErrorHandler } from './utils/errors.js';
 import { createHealthRoutes, type HealthRouteDeps } from './modules/health/health.routes.js';
 import { createNotificationRoutes } from './modules/notifications/routes.js';
 import { createPreferenceRoutes } from './modules/preferences/routes.js';
+import { createPushRoutes } from './modules/push/routes.js';
 import type { NotificationsService } from './modules/notifications/service.js';
 import type { PreferencesService } from './modules/preferences/service.js';
+import type { WebPushService } from './modules/push/web-push.js';
 
 export interface BuildAppOptions {
   healthDeps?: HealthRouteDeps;
   notificationsService?: NotificationsService;
   preferencesService?: PreferencesService;
+  webPushService?: WebPushService;
 }
 
 export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
@@ -59,6 +62,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   await app.register(createHealthRoutes(options.healthDeps));
   await app.register(createNotificationRoutes(options.notificationsService));
   await app.register(createPreferenceRoutes(options.preferencesService));
+  await app.register(createPushRoutes(options.webPushService));
 
   return app;
 }

@@ -38,6 +38,7 @@ export async function registerDocs(app: FastifyInstance): Promise<void> {
         { name: 'Health', description: 'Service readiness and dependency checks' },
         { name: 'Notifications', description: 'User notifications and read status endpoints' },
         { name: 'Preferences', description: 'User notification preferences endpoints' },
+        { name: 'Push', description: 'VAPID public key and Web Push / Mobile subscription endpoints' },
       ],
     },
   });

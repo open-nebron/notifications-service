@@ -23,3 +23,21 @@ export class NoopPushDispatcher implements PushDispatcher {
     // Wired in Stage NOTIF-2 (Web Push) and Stage NOTIF-3 (Expo Push).
   }
 }
+
+export class CompositePushDispatcher implements PushDispatcher {
+  private readonly dispatchers: PushDispatcher[];
+
+  constructor(dispatchers: PushDispatcher[]) {
+    this.dispatchers = dispatchers;
+  }
+
+  async dispatch(input: PushDispatchInput): Promise<void> {
+    await Promise.all(
+      this.dispatchers.map((d) =>
+        d.dispatch(input).catch(() => {
+          // Best-effort per channel
+        })
+      )
+    );
+  }
+}
