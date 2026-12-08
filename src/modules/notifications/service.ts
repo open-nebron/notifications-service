@@ -2,6 +2,7 @@ import { ObjectId, type Db, type Filter } from 'mongodb';
 import type { Redis } from 'ioredis';
 import {
   getDb,
+  getNotificationPrefsCollection,
   getNotificationsCollection,
   type NotificationDocument,
 } from '../../plugins/mongo.js';
@@ -131,6 +132,24 @@ export class NotificationsService {
     };
   }
 
+  private async recordLastReadAt(userId: string, readAt: Date = new Date()): Promise<void> {
+    await getNotificationPrefsCollection(this.customDb ?? getDb())
+      .updateOne(
+        { userId },
+        {
+          $set: { lastReadAt: readAt, updatedAt: readAt },
+          $setOnInsert: {
+            userId,
+            emailDigest: false,
+            pushEnabled: true,
+            mutedTypes: [],
+          },
+        },
+        { upsert: true }
+      )
+      .catch(() => {});
+  }
+
   async markRead(
     userId: string,
     notificationId: string
@@ -150,6 +169,7 @@ export class NotificationsService {
       throw new NotFoundError('Notification not found', 'notification_not_found');
     }
 
+    await this.recordLastReadAt(userId);
     const unreadCount = await this.getUnreadCount(userId);
     return {
       notification: serializeNotification(updated),
@@ -159,6 +179,7 @@ export class NotificationsService {
 
   async markAllRead(userId: string): Promise<{ updatedCount: number; unreadCount: number }> {
     const res = await this.col().updateMany({ userId, read: false }, { $set: { read: true } });
+    await this.recordLastReadAt(userId);
     return {
       updatedCount: res.modifiedCount,
       unreadCount: 0,

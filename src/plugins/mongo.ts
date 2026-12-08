@@ -39,6 +39,8 @@ export interface NotificationPrefsDocument {
   emailDigest: boolean;
   pushEnabled: boolean;
   mutedTypes: string[];
+  lastReadAt?: Date | null;
+  lastDigestSentAt?: Date | null;
   updatedAt?: Date;
 }
 

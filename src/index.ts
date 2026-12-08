@@ -8,6 +8,10 @@ import { CompositePushDispatcher } from './modules/push/dispatcher.js';
 import { defaultVapidKeyManager } from './modules/push/vapid.js';
 import { defaultWebPushService } from './modules/push/web-push.js';
 import { defaultExpoPushService } from './modules/push/expo-push.js';
+import {
+  startEmailDigestScheduler,
+  stopEmailDigestScheduler,
+} from './jobs/email-digest.js';
 import { buildApp } from './app.js';
 
 async function bootstrap() {
@@ -65,6 +69,7 @@ async function bootstrap() {
 
   try {
     await app.listen({ port: env.PORT, host: '0.0.0.0' });
+    startEmailDigestScheduler();
     console.log(`[NotificationsService] Listening on http://0.0.0.0:${env.PORT}`);
     console.log(
       `[NotificationsService] OpenAPI Documentation available at http://0.0.0.0:${env.PORT}/docs`
@@ -79,6 +84,7 @@ async function bootstrap() {
     process.on(signal, async () => {
       console.log(`[NotificationsService] Received ${signal}, shutting down gracefully...`);
       try {
+        stopEmailDigestScheduler();
         defaultExpoPushService.clearPendingTimers();
         await app.close();
         await notificationsEventConsumer.stop();

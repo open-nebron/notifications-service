@@ -21,6 +21,7 @@ const envSchema = z
     JWT_ISSUER: z.string().min(1).default('nebron-auth'),
     JWT_AUDIENCE: z.string().min(1).default('notifications'),
     INTERNAL_TOKEN: z.string().min(1).default('dev-internal-token-change-me'),
+    AUTH_URL: z.string().url().default('http://localhost:4001'),
     CORE_URL: z.string().url().default('http://localhost:4002'),
     EVENTS_STREAM: z.string().min(1).default('nebron.events'),
     CONSUMER_GROUP: z.string().min(1).default('notifications-service'),
