@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { authenticateJwt } from '../../plugins/jwt.js';
 import { defaultWebPushService, WebPushService } from './web-push.js';
+import { defaultExpoPushService, ExpoPushService } from './expo-push.js';
 
 const subscribeBodySchema = z
   .object({
@@ -23,8 +24,19 @@ const unsubscribeBodySchema = z.object({
   endpoint: z.string().url(),
 });
 
+const mobileSubscribeBodySchema = z.object({
+  token: z.string().trim().min(1),
+  platform: z.enum(['ios', 'android']),
+  deviceName: z.string().trim().max(120).optional(),
+});
+
+const mobileUnsubscribeBodySchema = z.object({
+  token: z.string().trim().min(1),
+});
+
 export function createPushRoutes(
-  webPushService: WebPushService = defaultWebPushService
+  webPushService: WebPushService = defaultWebPushService,
+  expoPushService: ExpoPushService = defaultExpoPushService
 ): FastifyPluginAsync {
   return async (app: FastifyInstance) => {
     app.get(
@@ -81,6 +93,46 @@ export function createPushRoutes(
           const removed = await webPushService.unsubscribe(
             request.user!.userId,
             parsed.endpoint
+          );
+          return { ok: true, removed };
+        }
+      );
+
+      authedApp.post(
+        '/notifications/mobile/subscribe',
+        {
+          schema: {
+            description: 'Register an Expo Push notification token for mobile devices',
+            tags: ['Push'],
+            security: [{ bearerAuth: [] }],
+          },
+        },
+        async (request, reply) => {
+          const parsed = mobileSubscribeBodySchema.parse(request.body ?? {});
+          const subscription = await expoPushService.subscribeMobile({
+            userId: request.user!.userId,
+            token: parsed.token,
+            platform: parsed.platform,
+            deviceName: parsed.deviceName,
+          });
+          return reply.status(201).send({ ok: true, subscription });
+        }
+      );
+
+      authedApp.delete(
+        '/notifications/mobile/subscribe',
+        {
+          schema: {
+            description: 'Remove an Expo Push notification token for mobile devices',
+            tags: ['Push'],
+            security: [{ bearerAuth: [] }],
+          },
+        },
+        async (request) => {
+          const parsed = mobileUnsubscribeBodySchema.parse(request.body ?? {});
+          const removed = await expoPushService.unsubscribeMobile(
+            request.user!.userId,
+            parsed.token
           );
           return { ok: true, removed };
         }

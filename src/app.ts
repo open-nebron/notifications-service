@@ -12,12 +12,14 @@ import { createPushRoutes } from './modules/push/routes.js';
 import type { NotificationsService } from './modules/notifications/service.js';
 import type { PreferencesService } from './modules/preferences/service.js';
 import type { WebPushService } from './modules/push/web-push.js';
+import type { ExpoPushService } from './modules/push/expo-push.js';
 
 export interface BuildAppOptions {
   healthDeps?: HealthRouteDeps;
   notificationsService?: NotificationsService;
   preferencesService?: PreferencesService;
   webPushService?: WebPushService;
+  expoPushService?: ExpoPushService;
 }
 
 export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
@@ -62,7 +64,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   await app.register(createHealthRoutes(options.healthDeps));
   await app.register(createNotificationRoutes(options.notificationsService));
   await app.register(createPreferenceRoutes(options.preferencesService));
-  await app.register(createPushRoutes(options.webPushService));
+  await app.register(createPushRoutes(options.webPushService, options.expoPushService));
 
   return app;
 }

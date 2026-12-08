@@ -19,6 +19,7 @@
     "@fastify/swagger-ui": "^6.1.4",
     "@nebron/contracts": "file:vendor/nebron-contracts-2.8.0.tgz",
     "dotenv": "^18.0.10",
+    "expo-server-sdk": "^8.0.0",
     "fastify": "^5.12.8",
     "ioredis": "^6.0.0",
     "jose": "^6.2.17",

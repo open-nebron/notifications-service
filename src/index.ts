@@ -7,6 +7,7 @@ import { defaultNotificationsService } from './modules/notifications/service.js'
 import { CompositePushDispatcher } from './modules/push/dispatcher.js';
 import { defaultVapidKeyManager } from './modules/push/vapid.js';
 import { defaultWebPushService } from './modules/push/web-push.js';
+import { defaultExpoPushService } from './modules/push/expo-push.js';
 import { buildApp } from './app.js';
 
 async function bootstrap() {
@@ -24,10 +25,10 @@ async function bootstrap() {
   try {
     const keys = await defaultVapidKeyManager.init(getDb());
     defaultNotificationsService.setPushDispatcher(
-      new CompositePushDispatcher([defaultWebPushService])
+      new CompositePushDispatcher([defaultWebPushService, defaultExpoPushService])
     );
     console.log(
-      `[NotificationsService] VAPID keys ready (publicKey=${keys.publicKey.slice(0, 12)}...)`
+      `[NotificationsService] VAPID keys ready & Push dispatchers initialized (publicKey=${keys.publicKey.slice(0, 12)}...)`
     );
   } catch (err: any) {
     console.warn('[NotificationsService] VAPID key init warning:', err?.message);
@@ -78,6 +79,7 @@ async function bootstrap() {
     process.on(signal, async () => {
       console.log(`[NotificationsService] Received ${signal}, shutting down gracefully...`);
       try {
+        defaultExpoPushService.clearPendingTimers();
         await app.close();
         await notificationsEventConsumer.stop();
         jwksService.stopBackgroundRefresh();
