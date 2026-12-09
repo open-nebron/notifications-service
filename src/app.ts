@@ -6,7 +6,10 @@ import { buildLoggerOptions } from './plugins/logging.js';
 import { registerDocs } from './plugins/docs.js';
 import { fastifyErrorHandler } from './utils/errors.js';
 import { createHealthRoutes, type HealthRouteDeps } from './modules/health/health.routes.js';
-import { createNotificationRoutes } from './modules/notifications/routes.js';
+import {
+  createInternalNotificationRoutes,
+  createNotificationRoutes,
+} from './modules/notifications/routes.js';
 import { createPreferenceRoutes } from './modules/preferences/routes.js';
 import { createPushRoutes } from './modules/push/routes.js';
 import type { NotificationsService } from './modules/notifications/service.js';
@@ -63,6 +66,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
 
   await app.register(createHealthRoutes(options.healthDeps));
   await app.register(createNotificationRoutes(options.notificationsService));
+  await app.register(createInternalNotificationRoutes(options.notificationsService));
   await app.register(createPreferenceRoutes(options.preferencesService));
   await app.register(createPushRoutes(options.webPushService, options.expoPushService));
 

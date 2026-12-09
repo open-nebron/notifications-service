@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { authenticateJwt } from '../../plugins/jwt.js';
+import { assertInternalToken, authenticateJwt } from '../../plugins/jwt.js';
 import { defaultNotificationsService, NotificationsService } from './service.js';
 
 const listQuerySchema = z.object({
@@ -74,6 +74,37 @@ export function createNotificationRoutes(
       async (request) => {
         const params = notificationIdParamsSchema.parse(request.params ?? {});
         return service.markRead(request.user!.userId, params.id);
+      }
+    );
+  };
+}
+
+export function createInternalNotificationRoutes(
+  service: NotificationsService = defaultNotificationsService
+): FastifyPluginAsync {
+  return async (app: FastifyInstance) => {
+    app.get(
+      '/internal/users/:userId/notifications',
+      {
+        schema: {
+          description: 'Internal read of user notifications for delegated User Apps',
+          tags: ['Internal'],
+        },
+      },
+      async (request) => {
+        assertInternalToken(request);
+        const { userId } = request.params as { userId: string };
+        const query = z
+          .object({
+            limit: z.coerce.number().int().min(1).max(50).default(20),
+            before: z.string().optional(),
+            unreadOnly: z
+              .union([z.boolean(), z.enum(['true', 'false'])])
+              .optional()
+              .transform((v) => (v === undefined ? true : v === true || v === 'true')),
+          })
+          .parse(request.query ?? {});
+        return service.listNotifications(userId, query);
       }
     );
   };

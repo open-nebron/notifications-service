@@ -92,10 +92,13 @@ export class NotificationsService {
 
   async listNotifications(
     userId: string,
-    options: { limit?: number; before?: string } = {}
+    options: { limit?: number; before?: string; unreadOnly?: boolean } = {}
   ): Promise<ListNotificationsResult> {
     const limit = Math.min(Math.max(options.limit ?? 20, 1), 50);
     const filter: Filter<NotificationDocument> = { userId };
+    if (options.unreadOnly) {
+      filter.read = false;
+    }
 
     if (options.before && options.before.trim()) {
       const before = options.before.trim();
