@@ -213,6 +213,13 @@ export class NotificationsService {
     const unreadCount = await this.getUnreadCount(input.userId);
 
     const redisClient = this.redis();
+    let presenceState: string | null = null;
+    if (redisClient) {
+      presenceState = await redisClient.get(`presence:state:${input.userId}`).catch(() => null);
+    }
+    const isFocusDnd = presenceState === 'focus';
+    const isAway = presenceState === 'away';
+
     if (redisClient) {
       await redisClient
         .publish(
@@ -222,13 +229,18 @@ export class NotificationsService {
             payload: {
               notification: serialized,
               unreadCount,
+              presenceState: presenceState ?? 'active',
+              dndSuppressed: isFocusDnd,
+              muteSound: isFocusDnd || isAway,
             },
           })
         )
         .catch(() => {});
     }
 
-    if (prefs.pushEnabled) {
+    // DND (focus) suppresses Web Push & Mobile Push while still persisting to DB.
+    // Hidden and away still receive push notifications normally.
+    if (prefs.pushEnabled && !isFocusDnd) {
       await this.pushDispatcher
         .dispatch({
           userId: input.userId,
